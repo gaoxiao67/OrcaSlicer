@@ -476,8 +476,19 @@ void TreeModelVolumes::calculateCollision(const coord_t radius, const LayerIndex
         [this](size_t i, size_t j) { return m_layer_outlines[i].second.size() < m_layer_outlines[j].second.size(); });
 
     // Layer range for which the collisions will be calculated.
-    LayerPolygonCache           data;
-    data.allocate(m_collision_cache.getMaxCalculatedLayer(radius) + 1, max_layer_idx + 1);
+    LayerIndex layer_begin = m_collision_cache.getMaxCalculatedLayer(radius) + 1;
+    const LayerIndex layer_end = max_layer_idx + 1;
+
+    if (layer_begin >= layer_end) {
+        if (m_collision_cache.getArea({ radius, max_layer_idx }))
+            return;
+
+        // The requested layer is still missing. Calculate it directly.
+        layer_begin = max_layer_idx;
+    }
+
+    LayerPolygonCache data;
+    data.allocate(layer_begin, layer_end);
 
     const bool                  calculate_placable = m_support_rests_on_model && radius == 0;
     LayerPolygonCache           data_placeable;
